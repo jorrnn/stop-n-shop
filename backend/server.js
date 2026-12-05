@@ -2,13 +2,17 @@ require("dotenv").config();
 const express = require("express");
 const path = require("path");
 const session = require("express-session");
+const connectPgSimple = require("connect-pg-simple");
 const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
 const morgan = require("morgan");
-const { initializeDatabase, readDB, writeDB } = require("./database");
+const { initializeDatabase, readDB, writeDB, pool } = require("./database");
 const { requireLogin, requireAdmin } = require("./middleware/auth");
 
 const app = express();
+
+app.set("trust proxy", 1);
+
 const PORT = Number(process.env.PORT) || 3000;
 const FRONTEND = path.join(__dirname, "..", "frontend");
 
@@ -16,13 +20,26 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(morgan("dev"));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
+const PgSession = connectPgSimple(session);
+
 app.use(session({
+  store: new PgSession({
+    pool: pool,
+    tableName: "user_sessions",
+    createTableIfMissing: true
+  }),
   name: "stopnshop.sid",
   secret: process.env.SESSION_SECRET || "development-only-change-this-secret",
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 7 * 24 * 60 * 60 * 1000 }
+  cookie: {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  }
 }));
+
 app.use(express.static(FRONTEND));
 
 const cleanUser = user => ({ id: user.id, name: user.name, email: user.email, phone: user.phone || "", role: user.role });

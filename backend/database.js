@@ -50,5 +50,6 @@ function writeDB(data) {
 module.exports = {
   initializeDatabase,
   readDB,
-  writeDB
+  writeDB,
+  pool
 };
