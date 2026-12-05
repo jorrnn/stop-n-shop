@@ -2318,69 +2318,95 @@ textarea:focus-visible {
         height: 110px;
     }
 }
+
+/* =========================================
+   STOP N SHOP — UNIVERSAL MOBILE HEADER
+   Applies to ALL website pages
+========================================= */
+
 @media (max-width: 850px) {
-    .home-page .header-main {
+
+    .header-main {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 5px;
+        padding: 12px 0;
     }
 
-    .home-page .header-main .mobile-nav-toggle {
+    /* Hamburger */
+    .header-main > .mobile-nav-toggle {
         display: flex;
         position: static;
         order: 0;
-        flex: 0 0 42px;
-        width: 42px;
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
         margin: 0;
     }
-    
-    .home-page .header-main .brand {
+
+    /* Store logo and name */
+    .header-main > .brand {
         order: 1;
         display: flex;
         align-items: center;
         flex: 1 1 0;
         min-width: 0;
-        gap: 8px;
+        gap: 7px;
+        font-size: 15px;
         white-space: nowrap;
     }
 
-    .home-page .header-main .brand-mark {
-        flex: 0 0 44px;
+    .header-main > .brand .brand-mark {
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
     }
 
-    .home-page .header-main .brand > span:last-child {
-        display: block;
-        flex: 1;
-        min-width: 0;
-        font-size: 15px !important;
+    .header-main > .brand > span:last-child {
+        font-size: 14px;
         line-height: 1.3;
         letter-spacing: 1px;
         white-space: nowrap;
     }
 
-    .home-page .header-main .brand small {
+    .header-main > .brand small {
         display: block;
-        font-size: 6px !important;
-        letter-spacing: 1.5px;
-        margin-top: 4px;
-        white-space: nowrap;
+        margin-top: 3px;
+        font-size: 6px;
+        letter-spacing: 1.3px;
     }
 
-    .home-page .header-main .icon-actions {
+    /* Account and cart */
+    .header-main > .header-actions {
         order: 2;
         display: flex;
         flex: 0 0 auto;
+        align-items: center;
+        gap: 7px;
         margin-left: auto;
-        gap: 10px;
     }
 
-    .home-page .header-main .searchbar {
+    .header-main .header-icon-link {
+        width: 34px;
+        height: 34px;
+    }
+
+    .header-main .header-icon-link svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* Search moves to the second row */
+    .header-main > .searchbar {
         order: 3;
         flex: 0 0 100%;
         width: 100%;
+        min-width: 0;
+        margin-top: 10px;
     }
 }
+
 .arrow-icon {
   width: 18px;
   height: 18px;
@@ -2392,4 +2418,57 @@ textarea:focus-visible {
 .step-icon .arrow-icon {
   width: 24px;
   height: 24px;
+}
+
+/* =====================================
+   STOP N SHOP - PREMIUM REMOVE BUTTON
+===================================== */
+
+.cart-row .remove-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    padding: 9px 13px;
+    border: 1px solid #e9dfd0;
+    border-radius: 7px;
+    background: #f8f4ed;
+    color: #806b57;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    transition: background 0.25s ease,
+                color 0.25s ease,
+                border-color 0.25s ease,
+                transform 0.25s ease;
+}
+
+.cart-row .remove-item svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.cart-row .remove-item:hover {
+    background: #f5eae5;
+    border-color: #dfc5b9;
+    color: #a05245;
+    transform: translateY(-1px);
+}
+
+.cart-row .remove-item:focus-visible {
+    outline: 2px solid #b99a72;
+    outline-offset: 3px;
+}
+
+.cart-row .remove-item:active {
+    transform: translateY(0);
 }
