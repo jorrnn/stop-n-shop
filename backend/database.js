@@ -1,32 +1,54 @@
-const fs = require("fs");
-const path = require("path");
 
-const DATA_FILE = path.join(__dirname, "data", "store.json");
+const { Pool } = require("pg");
 
-function ensureDatabase() {
-  const dir = path.dirname(DATA_FILE);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  if (!fs.existsSync(DATA_FILE)) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify({ users: [], products: [], orders: [] }, null, 2));
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false }
+});
+
+let database = null;
+let saveQueue = Promise.resolve();
+
+async function initializeDatabase() {
+  const result = await pool.query(
+    "SELECT data FROM store_data WHERE id = 1"
+  );
+
+  if (!result.rows.length) {
+    throw new Error("STOP N SHOP data was not found in Neon.");
   }
+
+  database = result.rows[0].data;
+  console.log("Neon database connected successfully.");
 }
+
 function readDB() {
-  ensureDatabase();
-  try {
-    const data = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
-    return {
-      users: Array.isArray(data.users) ? data.users : [],
-      products: Array.isArray(data.products) ? data.products : [],
-      orders: Array.isArray(data.orders) ? data.orders : []
-    };
-  } catch (error) {
-    throw new Error("Could not read store database: " + error.message);
+  if (!database) {
+    throw new Error("Database has not been initialized.");
   }
+
+  return database;
 }
+
 function writeDB(data) {
-  ensureDatabase();
-  const temp = DATA_FILE + ".tmp";
-  fs.writeFileSync(temp, JSON.stringify(data, null, 2));
-  fs.renameSync(temp, DATA_FILE);
+  const snapshot = JSON.stringify(data);
+
+  saveQueue = saveQueue.then(async () => {
+    await pool.query(
+      `UPDATE store_data
+       SET data = $1::jsonb
+       WHERE id = 1`,
+      [snapshot]
+    );
+
+    database = JSON.parse(snapshot);
+  });
+
+  return saveQueue;
 }
-module.exports = { readDB, writeDB };
+
+module.exports = {
+  initializeDatabase,
+  readDB,
+  writeDB
+};

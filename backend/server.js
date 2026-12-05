@@ -5,7 +5,7 @@ const session = require("express-session");
 const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
 const morgan = require("morgan");
-const { readDB, writeDB } = require("./database");
+const { initializeDatabase, readDB, writeDB } = require("./database");
 const { requireLogin, requireAdmin } = require("./middleware/auth");
 
 const app = express();
@@ -38,7 +38,7 @@ async function ensureAdmin() {
       email, phone: "", passwordHash: await bcrypt.hash(password, 12),
       role: "admin", createdAt: new Date().toISOString()
     });
-    writeDB(db);
+    await writeDB(db);
     console.log("Admin account created:", email);
     if (!process.env.ADMIN_PASSWORD) console.warn("IMPORTANT: Change the default admin password in your .env file.");
   }
@@ -62,7 +62,8 @@ app.post("/api/auth/register", async (req, res) => {
       id: Date.now(), name: String(name).trim(), email: normalizedEmail, phone: String(phone || "").trim(),
       passwordHash: await bcrypt.hash(password, 12), role: "customer", createdAt: new Date().toISOString()
     };
-    db.users.push(user); writeDB(db);
+    db.users.push(user);
+  await writeDB(db);
     req.session.user = cleanUser(user);
 
 req.session.save(saveErr => {
@@ -124,7 +125,7 @@ app.get("/api/products/:id", (req, res) => {
   res.json(product);
 });
 
-app.post("/api/orders", requireLogin, (req, res) => {
+app.post("/api/orders", requireLogin, async (req, res) => {
   const { items, customer, notes } = req.body || {};
   if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: "Your cart is empty." });
   if (!customer || !customer.name || !customer.phone || !customer.address) {
@@ -155,7 +156,8 @@ app.post("/api/orders", requireLogin, (req, res) => {
     const product = db.products.find(p => p.id === item.productId);
     product.stock -= item.quantity;
   }
-  db.orders.unshift(order); writeDB(db);
+  db.orders.unshift(order);
+  await writeDB(db);
   res.status(201).json({ order });
 });
 app.get("/api/orders/mine", requireLogin, (req, res) => {
@@ -172,7 +174,7 @@ app.get("/api/admin/summary", requireAdmin, (req, res) => {
   });
 });
 app.get("/api/admin/products", requireAdmin, (req, res) => res.json(readDB().products));
-app.post("/api/admin/products", requireAdmin, (req, res) => {
+app.post("/api/admin/products", requireAdmin, async (req, res) => {
   const { name, category, description, price, stock, unit, image, oldPrice, featured } = req.body || {};
   if (!name || !category || !Number.isFinite(Number(price)) || Number(price) < 0) return res.status(400).json({ error: "Name, category and a valid price are required." });
   const db = readDB();
@@ -182,23 +184,28 @@ app.post("/api/admin/products", requireAdmin, (req, res) => {
     oldPrice: oldPrice ? money(oldPrice) : null, stock: Math.max(0, Math.floor(Number(stock) || 0)),
     unit: String(unit || "1 unit"), image: String(image || ""), featured: Boolean(featured), active: true
   };
-  db.products.unshift(product); writeDB(db); res.status(201).json(product);
+  db.products.unshift(product);
+  await writeDB(db);
+  res.status(201).json(product);
 });
-app.patch("/api/admin/products/:id", requireAdmin, (req, res) => {
+app.patch("/api/admin/products/:id", requireAdmin, async (req, res) => {
   const db = readDB(); const p = db.products.find(x => x.id === Number(req.params.id));
   if (!p) return res.status(404).json({ error: "Product not found." });
   const allowed = ["name","category","description","price","oldPrice","stock","unit","image","featured","active"];
   for (const key of allowed) if (req.body[key] !== undefined) p[key] = req.body[key];
   p.price = money(p.price); p.stock = Math.max(0, Math.floor(Number(p.stock) || 0));
-  writeDB(db); res.json(p);
+  await writeDB(db);
+  res.json(p);
 });
-app.delete("/api/admin/products/:id", requireAdmin, (req, res) => {
+app.delete("/api/admin/products/:id", requireAdmin, async (req, res) => {
   const db = readDB(); const p = db.products.find(x => x.id === Number(req.params.id));
   if (!p) return res.status(404).json({ error: "Product not found." });
-  p.active = false; writeDB(db); res.json({ success: true });
+  p.active = false;
+  await writeDB(db);
+  res.json({ success: true });
 });
 app.get("/api/admin/orders", requireAdmin, (req, res) => res.json(readDB().orders));
-app.patch("/api/admin/orders/:id", requireAdmin, (req, res) => {
+app.patch("/api/admin/orders/:id", requireAdmin, async (req, res) => {
   const statuses = ["Order received","Confirmed","Processing","Ready for delivery","Delivered","Cancelled"];
   const { status } = req.body || {};
   if (!statuses.includes(status)) return res.status(400).json({ error: "Invalid order status." });
@@ -206,7 +213,9 @@ app.patch("/api/admin/orders/:id", requireAdmin, (req, res) => {
   if (!order) return res.status(404).json({ error: "Order not found." });
   order.status = status; order.timeline = order.timeline || [];
   if (order.timeline[order.timeline.length - 1] !== status) order.timeline.push(status);
-  order.updatedAt = new Date().toISOString(); writeDB(db); res.json(order);
+  order.updatedAt = new Date().toISOString();
+  await writeDB(db);
+  res.json(order);
 });
 app.get("/api/admin/customers", requireAdmin, (req, res) => res.json(readDB().users.filter(u => u.role === "customer").map(cleanUser)));
 
@@ -217,5 +226,7 @@ app.use((req, res) => {
   res.status(404).sendFile(path.join(FRONTEND, "404.html"));
 });
 
-ensureAdmin().then(() => app.listen(PORT, () => console.log(`STOP N SHOP running at http://localhost:${PORT}`)))
+initializeDatabase()
+  .then(() => ensureAdmin())
+  .then(() => app.listen(PORT, () => console.log(`STOP N SHOP running at http://localhost:${PORT}`)))
   .catch(err => { console.error("Startup failed:", err); process.exit(1); });

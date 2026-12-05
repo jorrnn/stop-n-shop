@@ -2381,3 +2381,15 @@ textarea:focus-visible {
         width: 100%;
     }
 }
+.arrow-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.step-icon .arrow-icon {
+  width: 24px;
+  height: 24px;
+}
